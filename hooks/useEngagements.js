@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ServicesEngagementsBoard } from '@api/BoardSDK.js';
 
 export const useEngagements = () => {
   const [engagements, setEngagements] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const requestSeq = useRef(0);
 
-  const fetchEngagements = async () => {
+  const fetchEngagements = useCallback(async () => {
+    const requestId = ++requestSeq.current;
     try {
       setLoading(true);
       setError(null);
@@ -35,18 +37,24 @@ export const useEngagements = () => {
         cursor = result.cursor;
       } while (cursor);
       
-      setEngagements(allEngagements);
+      if (requestSeq.current === requestId) {
+        setEngagements(allEngagements);
+      }
     } catch (err) {
       console.error('Failed to fetch engagements:', err);
-      setError(err.message || 'Failed to load engagements');
+      if (requestSeq.current === requestId) {
+        setError(err.message || 'Failed to load engagements');
+      }
     } finally {
-      setLoading(false);
+      if (requestSeq.current === requestId) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchEngagements();
-  }, []);
+  }, [fetchEngagements]);
 
   return {
     engagements,
@@ -55,4 +63,3 @@ export const useEngagements = () => {
     refresh: fetchEngagements
   };
 };
-

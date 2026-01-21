@@ -1,12 +1,14 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { ServicesTeamOnboardingBoard } from '@api/BoardSDK.js';
 
 export const useTeam = () => {
   const [team, setTeam] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const requestSeq = useRef(0);
 
-  const fetchTeam = async () => {
+  const fetchTeam = useCallback(async () => {
+    const requestId = ++requestSeq.current;
     try {
       setLoading(true);
       setError(null);
@@ -34,18 +36,24 @@ export const useTeam = () => {
         cursor = result.cursor;
       } while (cursor);
       
-      setTeam(allTeam);
+      if (requestSeq.current === requestId) {
+        setTeam(allTeam);
+      }
     } catch (err) {
       console.error('Failed to fetch team:', err);
-      setError(err.message || 'Failed to load team members');
+      if (requestSeq.current === requestId) {
+        setError(err.message || 'Failed to load team members');
+      }
     } finally {
-      setLoading(false);
+      if (requestSeq.current === requestId) {
+        setLoading(false);
+      }
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchTeam();
-  }, []);
+  }, [fetchTeam]);
 
   return {
     team,
@@ -54,4 +62,3 @@ export const useTeam = () => {
     refresh: fetchTeam
   };
 };
-

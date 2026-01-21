@@ -9,9 +9,9 @@ import {
   Progress,
   Box
 } from '@chakra-ui/react';
-import { User, Briefcase, DollarSign, TrendingUp } from 'lucide-react';
+import { Briefcase, DollarSign, TrendingUp } from 'lucide-react';
 
-const TeamUtilizationCard = ({ member, engagements = [] }) => {
+const TeamUtilizationCard = ({ member }) => {
   // Calculate utilization based on active engagements
   const activeEngagementIds = member.activeEngagements?.linkedItems?.map(item => item.id) || [];
   const activeEngagementsCount = activeEngagementIds.length;
@@ -124,4 +124,3 @@ const TeamUtilizationCard = ({ member, engagements = [] }) => {
 };
 
 export default TeamUtilizationCard;
-

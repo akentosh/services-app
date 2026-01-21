@@ -10,9 +10,15 @@ import {
   Progress,
   Flex
 } from '@chakra-ui/react';
-import { Calendar, DollarSign, MapPin, Users, Mail } from 'lucide-react';
+import { Calendar, Users, Mail } from 'lucide-react';
 
-const EngagementCard = ({ engagement, teamMembers = [] }) => {
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  minimumFractionDigits: 0
+});
+
+const EngagementCard = ({ engagement, teamById = {} }) => {
   const getStatusColor = (status) => {
     const colors = {
       'Signed': 'green',
@@ -36,9 +42,9 @@ const EngagementCard = ({ engagement, teamMembers = [] }) => {
   };
 
   const assignedTeamIds = engagement.assignedTeam?.linkedItems?.map(item => item.id) || [];
-  const assignedMembers = teamMembers.filter(member => 
-    assignedTeamIds.includes(member.id)
-  );
+  const assignedMembers = assignedTeamIds
+    .map(id => teamById[id])
+    .filter(Boolean);
 
   const fullyCertifiedCount = assignedMembers.filter(
     m => m.onboardingStatus === 'Fully Certified'
@@ -46,14 +52,6 @@ const EngagementCard = ({ engagement, teamMembers = [] }) => {
   const onboardingProgress = assignedMembers.length > 0 
     ? Math.round((fullyCertifiedCount / assignedMembers.length) * 100)
     : 0;
-
-  const formatCurrency = (value) => {
-    return new Intl.NumberFormat('en-US', {
-      style: 'currency',
-      currency: 'USD',
-      minimumFractionDigits: 0
-    }).format(value || 0);
-  };
 
   const formatDateRange = (timeline) => {
     if (!timeline?.from || !timeline?.to) return 'No timeline set';
@@ -87,7 +85,7 @@ const EngagementCard = ({ engagement, teamMembers = [] }) => {
               </HStack>
             </VStack>
             <Text fontSize="2xl" fontWeight="bold" color="blue.600">
-              {formatCurrency(engagement.contractValue)}
+              {currencyFormatter.format(engagement.contractValue || 0)}
             </Text>
           </Flex>
 
@@ -147,4 +145,3 @@ const EngagementCard = ({ engagement, teamMembers = [] }) => {
 };
 
 export default EngagementCard;
-

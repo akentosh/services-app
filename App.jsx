@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Box,
   Container,
@@ -6,7 +6,6 @@ import {
   SimpleGrid,
   Heading,
   Text,
-  Spinner,
   Alert,
   Skeleton
 } from '@chakra-ui/react';
@@ -27,87 +26,117 @@ const App = () => {
   const loading = engagementsLoading || teamLoading;
   const error = engagementsError || teamError;
 
-  // Calculate KPIs
-  const totalEngagements = engagements.length;
-  const activeEngagements = engagements.filter(e => 
-    e.contractStatus === 'Active Delivery' || e.contractStatus === 'Signed'
-  ).length;
-  const totalTeamMembers = team.length;
-  const fullyCertified = team.filter(m => m.onboardingStatus === 'Fully Certified').length;
-  const totalContractValue = engagements.reduce((sum, e) => sum + (e.contractValue || 0), 0);
-
-  // Calculate team utilization
-  const standardMonthlyHours = 160; // 40 hours/week × 4 weeks
-  const estimatedHoursPerEngagement = 80; // Half-time allocation per engagement
-  const totalAvailableHours = totalTeamMembers * standardMonthlyHours;
-  const totalAllocatedHours = team.reduce((sum, member) => {
-    const activeCount = member.activeEngagements?.linkedItems?.length || 0;
-    return sum + (activeCount * estimatedHoursPerEngagement);
-  }, 0);
-  const overallUtilization = totalAvailableHours > 0 
-    ? Math.round((totalAllocatedHours / totalAvailableHours) * 100) 
-    : 0;
-
-  // Chart data - Engagements by status
-  const statusCounts = engagements.reduce((acc, e) => {
-    const status = e.contractStatus || 'Unknown';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, {});
-
-  const statusChartData = Object.entries(statusCounts).map(([status, count]) => ({
-    id: status,
-    label: status,
-    value: count
-  }));
-
-  // Chart data - Onboarding status
-  const onboardingCounts = team.reduce((acc, m) => {
-    const status = m.onboardingStatus || 'Unknown';
-    acc[status] = (acc[status] || 0) + 1;
-    return acc;
-  }, {});
-
-  const onboardingChartData = Object.entries(onboardingCounts).map(([status, count]) => ({
-    id: status,
-    label: status,
-    value: count
-  }));
-
-  // Chart data - Engagements by region
-  const regionCounts = engagements.reduce((acc, e) => {
-    const region = e.region?.[0] || 'Unknown';
-    acc[region] = (acc[region] || 0) + 1;
-    return acc;
-  }, {});
-
-  const regionChartData = Object.entries(regionCounts).map(([region, count]) => ({
-    region,
-    count
-  }));
-
-  // Chart data - Team utilization by member
-  const utilizationChartData = team
-    .map(member => {
-      const activeCount = member.activeEngagements?.linkedItems?.length || 0;
-      const allocatedHours = activeCount * estimatedHoursPerEngagement;
-      const utilization = Math.min((allocatedHours / standardMonthlyHours) * 100, 100);
-      return {
-        name: member.name,
-        utilization: Math.round(utilization)
-      };
-    })
-    .sort((a, b) => b.utilization - a.utilization)
-    .slice(0, 10); // Top 10 most utilized team members
-
-  const formatCurrency = (value) => {
+  const currencyFormatter = useMemo(() => {
     return new Intl.NumberFormat('en-US', {
       style: 'currency',
       currency: 'USD',
       minimumFractionDigits: 0,
       maximumFractionDigits: 0
-    }).format(value);
-  };
+    });
+  }, []);
+
+  const {
+    totalEngagements,
+    activeEngagements,
+    totalTeamMembers,
+    fullyCertified,
+    totalContractValue,
+    overallUtilization,
+    statusChartData,
+    onboardingChartData,
+    regionChartData,
+    utilizationChartData,
+    activeEngagementsList,
+    teamById
+  } = useMemo(() => {
+    const totalEngagementsValue = engagements.length;
+    const activeEngagementsListValue = engagements.filter(e =>
+      e.contractStatus === 'Active Delivery' || e.contractStatus === 'Signed'
+    );
+    const activeEngagementsValue = activeEngagementsListValue.length;
+    const totalTeamMembersValue = team.length;
+    const fullyCertifiedValue = team.filter(m => m.onboardingStatus === 'Fully Certified').length;
+    const totalContractValueValue = engagements.reduce((sum, e) => sum + (e.contractValue || 0), 0);
+
+    const standardMonthlyHours = 160; // 40 hours/week × 4 weeks
+    const estimatedHoursPerEngagement = 80; // Half-time allocation per engagement
+    const totalAvailableHours = totalTeamMembersValue * standardMonthlyHours;
+    const totalAllocatedHours = team.reduce((sum, member) => {
+      const activeCount = member.activeEngagements?.linkedItems?.length || 0;
+      return sum + (activeCount * estimatedHoursPerEngagement);
+    }, 0);
+    const overallUtilizationValue = totalAvailableHours > 0
+      ? Math.round((totalAllocatedHours / totalAvailableHours) * 100)
+      : 0;
+
+    const statusCounts = engagements.reduce((acc, e) => {
+      const status = e.contractStatus || 'Unknown';
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    }, {});
+
+    const statusChartDataValue = Object.entries(statusCounts).map(([status, count]) => ({
+      id: status,
+      label: status,
+      value: count
+    }));
+
+    const onboardingCounts = team.reduce((acc, m) => {
+      const status = m.onboardingStatus || 'Unknown';
+      acc[status] = (acc[status] || 0) + 1;
+      return acc;
+    }, {});
+
+    const onboardingChartDataValue = Object.entries(onboardingCounts).map(([status, count]) => ({
+      id: status,
+      label: status,
+      value: count
+    }));
+
+    const regionCounts = engagements.reduce((acc, e) => {
+      const region = e.region?.[0] || 'Unknown';
+      acc[region] = (acc[region] || 0) + 1;
+      return acc;
+    }, {});
+
+    const regionChartDataValue = Object.entries(regionCounts).map(([region, count]) => ({
+      region,
+      count
+    }));
+
+    const utilizationChartDataValue = team
+      .map(member => {
+        const activeCount = member.activeEngagements?.linkedItems?.length || 0;
+        const allocatedHours = activeCount * estimatedHoursPerEngagement;
+        const utilization = Math.min((allocatedHours / standardMonthlyHours) * 100, 100);
+        return {
+          name: member.name,
+          utilization: Math.round(utilization)
+        };
+      })
+      .sort((a, b) => b.utilization - a.utilization)
+      .slice(0, 10); // Top 10 most utilized team members
+
+    const teamByIdValue = team.reduce((acc, member) => {
+      acc[member.id] = member;
+      return acc;
+    }, {});
+
+    return {
+      totalEngagements: totalEngagementsValue,
+      activeEngagements: activeEngagementsValue,
+      totalTeamMembers: totalTeamMembersValue,
+      fullyCertified: fullyCertifiedValue,
+      totalContractValue: totalContractValueValue,
+      overallUtilization: overallUtilizationValue,
+      statusChartData: statusChartDataValue,
+      onboardingChartData: onboardingChartDataValue,
+      regionChartData: regionChartDataValue,
+      utilizationChartData: utilizationChartDataValue,
+      activeEngagementsList: activeEngagementsListValue,
+      teamById: teamByIdValue
+    };
+  }, [engagements, team]);
 
   if (error) {
     return (
@@ -161,7 +190,7 @@ const App = () => {
                   icon={<Users size={32} />}
                 />
                 <KPICard
-                  value={formatCurrency(totalContractValue)}
+                  value={currencyFormatter.format(totalContractValue)}
                   label="Total Contract Value"
                   icon={<DollarSign size={32} />}
                 />
@@ -195,13 +224,13 @@ const App = () => {
 
               <Box>
                 <Heading size="lg" mb={4} color="fg">Active Engagements</Heading>
-                {engagements.length > 0 ? (
+                {activeEngagementsList.length > 0 ? (
                   <SimpleGrid columns={{ base: 1, lg: 2, xl: 3 }} gap={4}>
-                    {engagements.map(engagement => (
+                    {activeEngagementsList.map(engagement => (
                       <EngagementCard
                         key={engagement.id}
                         engagement={engagement}
-                        teamMembers={team}
+                        teamById={teamById}
                       />
                     ))}
                   </SimpleGrid>
@@ -216,7 +245,7 @@ const App = () => {
                 <Heading size="lg" mb={4} color="fg">Team Utilization Details</Heading>
                 {team.length > 0 ? (
                   <SimpleGrid columns={{ base: 1, md: 2, lg: 3, xl: 4 }} gap={4}>
-                    {team
+                    {[...team]
                       .sort((a, b) => {
                         const aCount = a.activeEngagements?.linkedItems?.length || 0;
                         const bCount = b.activeEngagements?.linkedItems?.length || 0;
@@ -226,7 +255,6 @@ const App = () => {
                         <TeamUtilizationCard
                           key={member.id}
                           member={member}
-                          engagements={engagements}
                         />
                       ))}
                   </SimpleGrid>
@@ -245,4 +273,3 @@ const App = () => {
 };
 
 export default App;
-
